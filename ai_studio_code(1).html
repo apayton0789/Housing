@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Steel City Equity & Market Analyzer (SCEMA)</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --pgh-black: #1C1C1C;
+            --pgh-gold: #FFC20E;
+            --pgh-steel: #A5ACAF;
+            --bg-light: #F4F7F6;
+            --card-bg: #FFFFFF;
+            --text-dark: #333333;
+            --text-light: #777777;
+            --danger: #D9534F;
+            --warning: #F0AD4E;
+            --success: #5CB85C;
+            --info: #5BC0DE;
+            --coop-primary: #00796B;
+            --extractive-primary: #BF360C;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            background-color: var(--pgh-black);
+            color: var(--pgh-gold);
+            width: 100%;
+            padding: 1rem 0;
+            text-align: center;
+            border-bottom: 4px solid var(--pgh-gold);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        header h1 { margin: 0; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; }
+        header p { margin: 5px 0 0; color: var(--pgh-steel); font-size: 0.9rem; }
+
+        main {
+            width: 95%;
+            max-width: 1400px;
+            margin: 2rem 0;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.5rem;
+        }
+
+        /* Dashboard Section */
+        .dashboard-controls {
+            background-color: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .input-group { flex-grow: 1; display: flex; gap: 0.5rem; }
+        input[type="text"] {
+            flex-grow: 1;
+            padding: 0.75rem;
+            border: 2px solid var(--pgh-steel);
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        button {
+            padding: 0.75rem 1.5rem;
+            background-color: var(--pgh-gold);
+            color: var(--pgh-black);
+            border: none;
+            border-radius: 4px;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: background 0.2s;
+        }
+        button:hover { background-color: #e6af0d; }
+
+        /* Property Profile */
+        .property-profile {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+        .profile-card {
+            background: var(--card-bg);
+            padding: 1rem;
+            border-radius: 8px;
+            border-left: 5px solid var(--pgh-steel);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .profile-card h3 { margin: 0 0 0.5rem; font-size: 0.85rem; color: var(--text-light); text-transform: uppercase; }
+        .profile-card p { margin: 0; font-size: 1.25rem; font-weight: 600; color: var(--pgh-black); }
+        .status-plb { border-left-color: var(--info); color: var(--info); }
+        .status-private { border-left-color: var(--pgh-steel); }
+        .momentum-hot { border-left-color: var(--danger); color: var(--danger); }
+        .momentum-cold { border-left-color: var(--success); color: var(--success); }
+
+        /* Calculators Section */
+        .calculators-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .calc-column {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .calc-header {
+            padding: 1rem;
+            color: white;
+            font-weight: bold;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .engine-a-header { background-color: var(--extractive-primary); }
+        .engine-b-header { background-color: var(--coop-primary); }
+
+        .calc-body { padding: 1.5rem; flex-grow: 1; }
+        .calc-section { margin-bottom: 1.5rem; border-bottom: 1px solid #eee; padding-bottom: 1rem; }
+        .calc-section:last-child { margin-bottom: 0; border-bottom: none; }
+        .calc-section h3 { margin: 0 0 1rem; font-size: 1.1rem; border-bottom: 2px solid #eee; padding-bottom: 5px;}
+
+        .metric-row { display: flex; justify-content: space-between; margin-bottom: 0.75rem; align-items: center;}
+        .metric-label { color: var(--text-light); font-size: 0.95rem; }
+        .metric-value { font-weight: 600; font-size: 1rem; }
+        .metric-sub { font-size: 0.8rem; color: var(--text-light); display: block; text-align: right;}
+
+        .warning-text { color: var(--danger); font-weight: bold; }
+        .success-text { color: var(--success); font-weight: bold; }
+
+        /* Toggles/Inputs for Engine B */
+        .interactive-controls {
+            background-color: #f9f9f9;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            border: 1px solid #eee;
+        }
+        .toggle-group { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem; }
+        .toggle-group label { font-size: 0.9rem; cursor: pointer; }
+        
+        /* Badges & Traffic Lights */
+        .badge {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            display: inline-block;
+        }
+        .bg-danger { background-color: rgba(217, 83, 79, 0.1); color: var(--danger); border: 1px solid var(--danger); }
+        .bg-success { background-color: rgba(92, 184, 92, 0.1); color: var(--success); border: 1px solid var(--success); }
+        .bg-warning { background-color: rgba(240, 173, 78, 0.1); color: var(--warning); border: 1px solid var(--warning); }
+
+        .traffic-light-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 1rem;
+            padding: 1rem;
+            background: #f4f4f4;
+            border-radius: 4px;
+        }
+        .traffic-light { width: 20px; height: 20px; border-radius: 50%; background-color: #bbb; border: 2px solid #999;}
+        .tl-red.active { background-color: var(--danger); box-shadow: 0 0 10px var(--danger); border-color: #a00;}
+        .tl-yellow.active { background-color: var(--warning); box-shadow: 0 0 10px var(--warning); border-color: #c80;}
+        .tl-green.active { background-color: var(--success); box-shadow: 0 0 10px var(--success); border-color: #080;}
+
+        /* Visuals & Recommendation */
+        .summary-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .chart-card, .rec-card {
+            background: var(--card-bg);
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        .rec-card h2 { margin-top: 0; color: var(--pgh-black); border-bottom: 2px solid var(--pgh-gold); padding-bottom: 5px; }
+        .rec-strategy { font-size: 1.3rem; font-weight: 700; color: var(--coop-primary); margin: 1rem 0; }
+        .rec-justification { font-style: italic; color: var(--text-dark); line-height: 1.5; }
+
+        #equityChart { max-height: 300px; }
+
+        /* Responsiveness */
+        @media (max-width: 768px) {
+            .calculators-container { grid-template-columns: 1fr; }
+        }
+
+        /* Utility */
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Steel City Equity & Market Analyzer</h1>
+    <p>SCEMA // Dual-Engine Feasibility Calculator // Pittsburgh, PA</p>
+</header>
+
+<main>
+    <!-- 1. Data Intake -->
+    <section class="dashboard-controls">
+        <div class="input-group">
+            <input type="text" id="addressInput" placeholder="Enter Pittsburgh Address or Parcel ID (e.g., 123 Main St or 11-S-100)">
+            <button onclick="analyzeProperty()">Analyze</button>
+        </div>
+    </section>
+
+    <!-- Property Profile (Initially Hidden) -->
+    <section id="propertyProfile" class="property-profile hidden">
+        <div class="profile-card">
+            <h3>Address Analyzed</h3>
+            <p id="profAddress">---</p>
+        </div>
+        <div class="profile-card">
+            <h3>Property Type</h3>
+            <p id="profType">---</p>
+        </div>
+        <div class="profile-card">
+            <h3>Est. Square Footage</h3>
+            <p id="profSqFt">---</p>
+        </div>
+        <div class="profile-card">
+            <h3>Year Built</h3>
+            <p id="profAge">---</p>
+        </div>
+        <div id="statusCard" class="profile-card status-private">
+            <h3>Acquisition Status</h3>
+            <p id="profStatus">---</p>
+        </div>
+        <div id="momentumCard" class="profile-card momentum-moderate">
+            <h3>Market Momentum</h3>
+            <p id="profMomentum">---</p>
+        </div>
+    </section>
+
+    <!-- 2 & 3. Calculators (Initially Hidden) -->
+    <section id="calculatorsSection" class="calculators-container hidden">
+        
+        <!-- ENGINE A: Traditional -->
+        <div class="calc-column">
+            <div class="calc-header engine-a-header">Engine A: Extractive Market Model</div>
+            <div class="calc-body">
+                
+                <div class="calc-section">
+                    <h3>1. Acquisition & Rehab</h3>
+                    <div class="metric-row">
+                        <span class="metric-label">Market Purchase Price</span>
+                        <span class="metric-value" id="aPurchasePrice">$0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Rehab Budget <span class="metric-sub">($60/sqft standard)</span></span>
+                        <span class="metric-value" id="aRehabCost">$0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Total Project Cost (TPC)</span>
+                        <span class="metric-value" id="aTPC">$0</span>
+                    </div>
+                </div>
+
+                <div class="calc-section">
+                    <h3>2. Traditional Pro Forma (Annual)</h3>
+                    <div class="metric-row">
+                        <span class="metric-label">Gross Potential Rent (GPR) <span class="metric-sub">Max Market Rate</span></span>
+                        <span class="metric-value" id="aGPR">$0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Operating Expenses <span class="metric-sub">(40% of GPR default)</span></span>
+                        <span class="metric-value" id="aOpEx">$0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Net Operating Income (NOI)</span>
+                        <span class="metric-value" id="aNOI">$0</span>
+                    </div>
+                </div>
+
+                <div class="calc-section">
+                    <h3>3. BRRRR Mechanics & Returns</h3>
+                    <div class="metric-row">
+                        <span class="metric-label">After Repair Value (ARV)</span>
+                        <span class="metric-value" id="aARV">$0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Cash-Out Refi <span class="metric-sub">(75% LTV of ARV)</span></span>
+                        <span class="metric-value" id="aRefiLoan">$0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label warning-text">Extracted Equity (Capital Out)</span>
+                        <span class="metric-value warning-text" id="aExtractedEquity">$0</span>
+                    </div>
+                    <p class="metric-sub" style="text-align:left; margin-top:5px;">Equity removed from property to buy next asset. Increases debt service burden here.</p>
+                </div>
+
+                <div class="calc-section">
+                    <h3>Key Metrics</h3>
+                    <div class="metric-row">
+                        <span class="metric-label">Acquisition Cap Rate</span>
+                        <span class="metric-value" id="aCapRate">0.0%</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Cash-on-Cash Return (Pre-Refi)</span>
+                        <span class="metric-value" id="aCoC">0.0%</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label warning-text">Displacement Risk Score</span>
+                        <span class="badge bg-danger">HIGH</span>
+                    </div>
+                    <p class="metric-sub" style="text-align:left;">PGH Median Renter Income is $42,300. Max affordable rent is ~$1,050/mo. Market rent used here is unaffordable.</p>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- ENGINE B: Cooperative -->
+        <div class="calc-column">
+            <div class="calc-header engine-b-header">Engine B: Cooperative Builder Model</div>
+            <div class="calc-body">
+                
+                <div class="calc-section">
+                    <h3>Phase 1 & 2: Organizing & Stabilization</h3>
+                    <div class="metric-row">
+                        <span class="metric-label">Organizing & Intake Cost <span class="metric-sub">(Resident buy-in process)</span></span>
+                        <span class="metric-value" id="bOrganizingCost">$0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Co-op Acquisition Cost <span class="metric-sub" id="bAcqMethod">Market</span></span>
+                        <span class="metric-value" id="bAcqCost">$0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Deep Energy Retrofit <span class="metric-sub">($24k/unit avg)</span></span>
+                        <span class="metric-value" id="bRetrofitCost">$0</span>
+                    </div>
+                </div>
+
+                <div class="calc-section">
+                    <h3>Phase 3: Financing & Subsidy Stack</h3>
+                    
+                    <div class="interactive-controls">
+                        <p style="margin:0 0 0.5rem 0; font-size:0.85rem; font-weight:bold;">Apply Subsidies/Toggles:</p>
+                        <div class="toggle-group">
+                            <label for="toggleURA">URA Housing Opportunity Fund (+$50k Grant)</label>
+                            <input type="checkbox" id="toggleURA" onchange="recalculateCoop()">
+                        </div>
+                        <div class="toggle-group">
+                            <label for="toggleLERTA">LERTA Tax Abatement (Abate 10-year increase)</label>
+                            <input type="checkbox" id="toggleLERTA" onchange="recalculateCoop()">
+                        </div>
+                        <div class="toggle-group">
+                            <label for="toggleRAD">HACP Faircloth-to-RAD (Op. Subsidy)</label>
+                            <input type="checkbox" id="toggleRAD" onchange="recalculateCoop()">
+                        </div>
+                    </div>
+
+                    <div class="metric-row">
+                        <span class="metric-label">Soft Costs & TA Fee <span class="metric-sub">(5% to Developer/Incubator)</span></span>
+                        <span class="metric-value" id="bSoftCosts">$0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Total Development Cost (TDC)</span>
+                        <span class="metric-value" id="bTDC">$0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label success-text">Hard Debt Needed (Post-Subsidy)</span>
+                        <span class="metric-value success-text" id="bDebtNeeded">$0</span>
+                    </div>
+                </div>
+
+                <div class="calc-section">
+                    <h3>Phase 4: Operations (Permanent Affordability)</h3>
+                    <div class="metric-row">
+                        <span class="metric-label">Share Price <span class="metric-sub">($2,500/unit nominal buy-in)</span></span>
+                        <span class="metric-value" id="bSharePrice">$0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Carrying Charges (Rent) <span class="metric-sub">Target: <span id="bAMITarget">80%</span> AMI</span></span>
+                        <span class="metric-value" id="bRent">$0</span>
+                    </div>
+                    <div class="metric-row">
+                        <span class="metric-label">Mandatory Reserves <span class="metric-sub">(16% total: Mgmt, Vacancy, Repairs)</span></span>
+                        <span class="metric-value" id="bReserves">$0</span>
+                    </div>
+                </div>
+
+                <div class="calc-section">
+                    <h3>Co-op Viability Metric</h3>
+                    <div class="metric-row">
+                        <span class="metric-label">Debt Service Coverage Ratio (DSCR)</span>
+                        <span class="metric-value" id="bDSCR">0.00</span>
+                    </div>
+                    
+                    <div id="viabilityBadge" class="traffic-light-container">
+                        <div id="tlRed" class="traffic-light tl-red"></div>
+                        <div id="tlYellow" class="traffic-light tl-yellow"></div>
+                        <div id="tlGreen" class="traffic-light tl-green"></div>
+                        <span id="viabilityText" style="font-weight:bold; font-size:0.9rem; margin-left:10px;">Awaiting Analysis</span>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- 4 & 5. Summary, Visualization & Recommendation (Initially Hidden) -->
+    <section id="summarySection" class="summary-section hidden">
+        <div class="chart-card">
+            <h3>Equity Comparison</h3>
+            <canvas id="equityChart"></canvas>
+        </div>
+        <div class="rec-card">
+            <h2>Ecosystem Strategy Recommendation</h2>
+            <p>Based on the simulated property profile and current Pittsburgh market dynamics, SCEMA recommends the following development pathway:</p>
+            <p id="recStrategy" class="rec-strategy">---</p>
+            <p id="recJustification" class="rec-justification">---</p>
+        </div>
+    </section>
+</main>
+
+<footer>
+    <p>&copy; 2023 Steel City Equity & Market Analyzer. A policy tool for Pittsburgh. Built for educational purposes.</p>
+</footer>
+
+<script>
+    // --- Global State & Configuration ---
+    let currentData = null;
+    let equityChart = null;
+
+    // Hardcoded PGH Market Data
+    const PGH_MEDIAN_RENTER_INCOME = 42300;
+    const REHAB_COST_SQFT = 60;
+    const RETROFIT_COST_UNIT = 24000; // Deep energy retrofits
+    const COOP_ORGANIZING_UNIT = 1000; // Base organizing/legal cost per unit
+    const TA_FEE_RATE = 0.05; // 5% Technical Assistance/Developer fee
+    const COOP_SHARE_PRICE = 2500;
+    const COOP_RESERVE_RATE = 0.16; // 8% Mgmt + 5% Vacancy + 3% Repair
+    
+    // Simplified Pittsburgh 2023 AMI Limits (3-Person Household for typical Unit)
+    // 80% AMI Monthly Affordable Rent (capped at 30% of income) is approx $1,600
+    // 50% AMI Monthly Affordable Rent is approx $1,000
+    const AMI_RENT_80 = 1600;
+    const AMI_RENT_50 = 1000;
+
+    // Standard Loan Terms for calculations
+    const MORTGAGE_INT_RATE = 0.065; // 6.5%
+    const MORTGAGE_TERM = 30; // years
+
+    // --- Core Functions ---
+
+    function analyzeProperty() {
+        const address = document.getElementById('addressInput').value;
+        if (!address) { alert("Please enter an address."); return; }
+
+        showLoading();
+
+        // Simulate API delay
+        setTimeout(() => {
+            currentData = simulatePropertyData(address);
+            populatePropertyProfile(currentData);
+            
+            runEngineA(currentData);
+            runEngineB(currentData); // Uses default toggle states initially
+            
+            determineRecommendation(currentData);
+            updateVisuals();
+
+            hideLoading();
+            showResults();
+        }, 1200);
+    }
+
+    // 1. Data Intake & API Simulation
+    function simulatePropertyData(address) {
+        // Randomize within realistic Pittsburgh constraints based on prompt weights
+        const rand = Math.random();
+        
+        let type, units, sqft;
+        if (rand < 0.72) { // 72% Single Family Detached
+            type = "Single-Family Detached";
+            units = 1;
+            sqft = 1200 + Math.floor(Math.random() * 800);
+        } else if (rand < 0.90) { // Rowhome
+            type = "Rowhome/Townhouse";
+            units = 1;
+            sqft = 1000 + Math.floor(Math.random() * 500);
+        } else { // Multi-Family
+            type = "Multi-Family (4-unit)";
+            units = 4;
+            sqft = 3200 + Math.floor(Math.random() * 1000);
+        }
+
+        // Age: 73% pre-1940
+        const yearBuilt = Math.random() < 0.73 ? (1890 + Math.floor(Math.random() * 50)) : (1950 + Math.floor(Math.random() * 70));
+        
+        const momentums = ["Cold/Distressed", "Moderate", "Hot/Gentrifying"];
+        const momentum = momentums[Math.floor(Math.random() * momentums.length)];
+
+        // Status: PLB Eligibility simulation (requires distressed or vacant)
+        let status = "Private/Market";
+        if ((momentum === "Cold/Distressed" && Math.random() < 0.6) || (momentum === "Moderate" && Math.random() < 0.2)) {
+            status = "Pittsburgh Land Bank (PLB) Eligible";
+        }
+
+        // Establish Base Market Purchase Price based on momentum, type, and size
+        let basePrice;
+        if (units === 1) {
+            if (momentum === "Cold/Distressed") basePrice = 20000 + (sqft * 10);
+            else if (momentum === "Moderate") basePrice = 80000 + (sqft * 40);
+            else basePrice = 200000 + (sqft * 80); // Hot
+        } else { // Multi
+            if (momentum === "Cold/Distressed") basePrice = 60000 + (sqft * 10);
+            else if (momentum === "Moderate") basePrice = 150000 + (sqft * 30);
+            else basePrice = 400000 + (sqft * 60); // Hot
+        }
+
+        return {
+            address, type, units, sqft, yearBuilt, momentum, status,
+            marketPurchasePrice: Math.round(basePrice),
+            // Est After Repair Value (ARV) - purely for Engine A BRRRR
+            arv: Math.round(basePrice + (sqft * REHAB_COST_SQFT) * (1.1 + (Math.random()*0.3))) // ARV is TPC + profit margin
+        };
+    }
+
+    function populatePropertyProfile(data) {
+        document.getElementById('profAddress').innerText = data.address;
+        document.getElementById('profType').innerText = `${data.type} (${data.units} Units)`;
+        document.getElementById('profSqFt').innerText = data.sqft.toLocaleString();
+        document.getElementById('profAge').innerText = data.yearBuilt;
+        
+        const statusEl = document.getElementById('profStatus');
+        const statusCard = document.getElementById('statusCard');
+        statusEl.innerText = data.status;
+        statusCard.className = "profile-card " + (data.status.includes("PLB") ? "status-plb" : "status-private");
+
+        const momEl = document.getElementById('profMomentum');
+        const momCard = document.getElementById('momentumCard');
+        momEl.innerText = data.momentum;
+        momCard.className = "profile-card " + (data.momentum.includes("Hot") ? "momentum-hot" : data.momentum.includes("Cold") ? "momentum-cold" : "momentum-moderate");
+    }
+
+    // 2. Engine A: Traditional Market Calculator
+    function runEngineA(data) {
+        const rehabCost = data.sqft * REHAB_COST_SQFT;
+        const tpc = data.marketPurchasePrice + rehabCost;
+
+        // Pro Forma (Per Month -> Annual)
+        // Set market rent based on units. SFH in PGH ranges $1200 - $2500+ depending on neighborhood (momentum)
+        let marketRentPerUnit;
+        if (data.momentum === "Hot/Gentrifying") marketRentPerUnit = 2200;
+        else if (data.momentum === "Moderate") marketRentPerUnit = 1600;
+        else marketRentPerUnit = 1100;
+
+        const gpr = marketRentPerUnit * data.units * 12;
+        const opEx = gpr * 0.40; // Standard 40% OpEx
+        const noi = gpr - opEx;
+
+        // BRRRR
+        const refiLoan = data.arv * 0.75;
+        // Equity Extracted = What they pull out vs what they put in total (assuming all cash put in initially for BRRRR speed)
+        // If they finance acq, math changes, but usually cash is used for standard BRRRR scenario modeling.
+        const extractedEquity = refiLoan - tpc; 
+
+        // Ratios
+        const capRate = (noi / tpc) * 100;
+        // Cash-on-Cash is tricky with BRRRR. Assuming initial cash investment is TPC. 
+        // Pre-refi annual cash flow (assuming cash purchase, no debt service yet)
+        const coc = (noi / tpc) * 100; // Actually just cap rate here, assuming 100% cash
+
+        // Post-refi the property is heavily burdened by debt service on the $RefiLoan
+
+        // Update UI
+        setV('aPurchasePrice', data.marketPurchasePrice);
+        setV('aRehabCost', rehabCost);
+        setV('aTPC', tpc);
+        setV('aGPR', gpr, true);
+        setV('aOpEx', opEx);
+        setV('aNOI', noi);
+        setV('aARV', data.arv);
+        setV('aRefiLoan', refiLoan);
+        setV('aExtractedEquity', extractedEquity);
+        
+        document.getElementById('aCapRate').innerText = capRate.toFixed(1) + '%';
+        document.getElementById('aCoC').innerText = coc.toFixed(1) + '%';
+
+        // Set global state for chart
+        currentData.engineAExtractedEquity = extractedEquity;
+    }
+
+    // 3. Engine B: Cooperative Builder Calculator
+    function runEngineB(data) {
+        if (!data) return;
+
+        // Read Toggles
+        const useURA = document.getElementById('toggleURA').checked;
+        const useLERTA = document.getElementById('toggleLERTA').checked;
+        const useRAD = document.getElementById('toggleRAD').checked;
+
+        // Phase 1: Organizing
+        const organizingCost = data.units * COOP_ORGANIZING_UNIT;
+
+        // Phase 2: Acquisition
+        let acqCost;
+        let acqMethod = "Market Purchase";
+        if (data.status.includes("PLB")) {
+            acqMethod = "PLB Transfer";
+            // Structure: $5,000, Vacant Lot: $2,200. Assume structure for this calculator.
+            acqCost = 5000;
+        } else {
+            acqCost = data.marketPurchasePrice;
+        }
+
+        // Stabilization (Deep Green Retrofit)
+        const retrofitCost = data.units * RETROFIT_COST_UNIT;
+
+        const hardCosts = acqCost + retrofitCost;
+        
+        // Phase 3: Capital Stack
+        const softCosts = hardCosts * TA_FEE_RATE;
+        let tdc = organizingCost + hardCosts + softCosts;
+
+        // Apply Subsidies (Grants reduce debt)
+        let grants = 0;
+        if (useURA) grants += 50000;
+        // LERTA reduces operating cost, not capital, but helps DSCR. Ignoring capital impact for simplicity.
+        // Faircloth-to-RAD ensures operating subsidy (Section 8 levels), dramatically boosting income.
+
+        let debtNeeded = tdc - grants;
+        if (debtNeeded < 0) debtNeeded = 0;
+
+        // Phase 4: Operations
+        const sharePriceTotal = data.units * COOP_SHARE_PRICE;
+
+        // Carrying Charges (Rent) based on AMI targets. 
+        // If RAD is toggled, co-op receives full Section 8 market payment (high), but tenants pay only 30% AMI (low).
+        // The *Co-op revenue* is what matters for viability. 
+        // If RAD, use Engine A market rent (simulating Section 8 payment standard), otherwise use AMI target.
+        
+        let targetAMI = 80;
+        if (useURA || useRAD) targetAMI = 50; // Deeper affordability required with RAD or HOF usually.
+
+        let monthlyCoopRevenuePerUnit;
+        if (useRAD) {
+            // Guarantee market-rate payment from HACP via RAD contract
+            if (data.momentum === "Hot/Gentrifying") monthlyCoopRevenuePerUnit = 2000;
+            else if (data.momentum === "Moderate") monthlyCoopRevenuePerUnit = 1500;
+            else monthlyCoopRevenuePerUnit = 1100;
+        } else {
+            monthlyCoopRevenuePerUnit = (targetAMI === 50) ? AMI_RENT_50 : AMI_RENT_80;
+        }
+
+        const totalMonthlyRevenue = monthlyCoopRevenuePerUnit * data.units;
+        const reserves = totalMonthlyRevenue * COOP_RESERVE_RATE;
+        
+        // Basic operational expenses (excluding debt service, including LERTA impact)
+        // Traditional market OpEx is 40% GPR. Co-op with green retrofit has lower utility/maintenance. Say 25%.
+        // LERTA reduces property taxes significantly.
+        let opExRate = 0.25; 
+        if (useLERTA) opExRate = 0.15; // Deeper OpEx reduction
+
+        const annualOpEx = totalMonthlyRevenue * 12 * opExRate;
+        
+        const netOperatingIncome = (totalMonthlyRevenue * 12) - reserves * 12 - annualOpEx;
+
+        // Debt Service Calculation (amortized loan)
+        const annualDebtService = calculateAmortizedPayment(debtNeeded, MORTGAGE_INT_RATE, MORTGAGE_TERM);
+        
+        // Ratios
+        let dscr = annualDebtService > 0 ? (netOperatingIncome / annualDebtService) : 99; // 99 indicates no debt needed
+
+        // Update UI
+        document.getElementById('bAcqMethod').innerText = acqMethod;
+        document.getElementById('bAMITarget').innerText = targetAMI + '%';
+        
+        setV('bOrganizingCost', organizingCost);
+        setV('bAcqCost', acqCost);
+        setV('bRetrofitCost', retrofitCost);
+        setV('bSoftCosts', softCosts);
+        setV('bTDC', tdc);
+        setV('bDebtNeeded', debtNeeded);
+        setV('bSharePrice', sharePriceTotal);
+        setV('bRent', totalMonthlyRevenue, true); // Showing MONTHLY TOTAL
+        setV('bReserves', reserves * 12); // Showing ANNUAL TOTAL for consistency
+
+        document.getElementById('bDSCR').innerText = dscr.toFixed(2);
+        updateViabilityBadge(dscr);
+
+        // Community Wealth Retained = Equity *NOT* extracted. Value created by stabilization - hard debt.
+        // Simplistic formula: After Repair Value (same ARV as Engine A) - Co-op Hard Debt
+        const communityWealth = data.arv - debtNeeded;
+        currentData.engineBCommunityWealth = communityWealth;
+    }
+
+    // Helper for interactive toggles in Engine B
+    function recalculateCoop() {
+        runEngineB(currentData);
+        updateVisuals();
+    }
+
+    // 4. Recommendation Logic Engine
+    function determineRecommendation(data) {
+        const recStrategy = document.getElementById('recStrategy');
+        const recJustification = document.getElementById('recJustification');
+
+        // Logic based on prompt triggers
+        if (data.momentum === "Hot/Gentrifying" && data.units > 1) {
+            recStrategy.innerText = "Limited-Equity Cooperative (LEC) + Community Land Trust (CLT)";
+            recJustification.innerText = `Hot Market Multi-Family trigger. Decoupling the land via a CLT protects the building from intense speculative flipping prevalent in gentrifying Pittsburgh neighborhoods like Lawrenceville or East Liberty. The LEC caps resale values internally, ensuring the multi-family units remain affordable to future low-income Pittsburghers, preserving community fabric.`;
+        
+        } else if (data.momentum === "Cold/Distressed" && data.units === 1) {
+            recStrategy.innerText = "Mixed-Income Neighborhood Trust (MINT)";
+            recJustification.innerText = `Cold/Distressed Single-Family trigger. Solitary, distressed single-family homes (often found in neighborhoods like Homewood or the Hill District) lack economies of scale for efficient management. By pooling 20+ scattered site units into a MINT, market-rate units in better sub-markets can cross-subsidize the deeply affordable units here, absorbing the risk of major systems failures without burdening low-income residents.`;
+
+        } else if (data.yearBuilt < 1940 && data.momentum === "Moderate" && data.type.includes("Rowhome")) {
+            // Custom PGH trigger: High turnover student/transient areas
+            recStrategy.innerText = "Group Equity (Zero-Equity) Cooperative";
+            recJustification.innerText = `High-Turnover Area trigger. In neighborhoods with high transient populations (e.g., Oakland/student housing), creating an equity model is risky. Transient members cashing out equity can destabilize the co-op's finances. A Group Equity model removes the speculative component entirely, retaining 100% of equity within the non-profit cooperative corporation to fund future repairs and keep carrying charges low.`;
+        
+        } else {
+            // Default Fallback
+            recStrategy.innerText = "Permanent Affordability through LEC conversion";
+            recJustification.innerText = `While no strong specific triggers were met, the data supports stabilization via the cooperative pathway. Securing permanent affordability through URA subsidies and conversion to a standard Limited-Equity Cooperative will prevent future displacement regardless of market momentum shifts.`;
+        }
+    }
+
+    // 5. Visual Deliverables & UI Helpers
+    function updateVisuals() {
+        updateChart();
+    }
+
+    function updateChart() {
+        const ctx = document.getElementById('equityChart').getContext('2d');
+
+        const extracted = Math.max(0, currentData.engineAExtractedEquity);
+        const retained = Math.max(0, currentData.engineBCommunityWealth);
+
+        if (equityChart) {
+            equityChart.data.datasets[0].data = [extracted, retained];
+            equityChart.update();
+        } else {
+            equityChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Extracted Equity (Investor Out)', 'Community Wealth Retained (Co-op In)'],
+                    datasets: [{
+                        label: 'Dollar Value ($)',
+                        data: [extracted, retained],
+                        backgroundColor: [
+                            'rgba(191, 54, 12, 0.7)', // Extractive primary
+                            'rgba(0, 121, 107, 0.7)'  // Coop primary
+                        ],
+                        borderColor: [
+                            '#BF360C',
+                            '#00796B'
+                        ],
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value.toLocaleString();
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return '$' + context.parsed.y.toLocaleString();
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    function updateViabilityBadge(dscr) {
+        const tlRed = document.getElementById('tlRed');
+        const tlYellow = document.getElementById('tlYellow');
+        const tlGreen = document.getElementById('tlGreen');
+        const text = document.getElementById('viabilityText');
+
+        // Reset
+        tlRed.className = "traffic-light tl-red";
+        tlYellow.className = "traffic-light tl-yellow";
+        tlGreen.className = "traffic-light tl-green";
+
+        if (dscr >= 1.25) {
+            tlGreen.className += " active";
+            text.innerText = "Viable: Permanent Affordability Secured";
+            text.className = "success-text";
+        } else if (dscr >= 1.0) {
+            tlYellow.className += " active";
+            text.innerText = "Marginal: Needs More Subsidy";
+            text.className = "warning-text";
+        } else {
+            tlRed.className += " active";
+            text.innerText = "Unsound: Cash Flow Negative";
+            text.className = "danger-text";
+        }
+    }
+
+    // General Utility
+    function formatUSD(num) {
+        return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(num);
+    }
+
+    // Set Value in UI
+    function setV(id, val, monthly = false) {
+        const el = document.getElementById(id);
+        if (el) {
+            el.innerText = formatUSD(val) + (monthly ? '/mo' : '');
+            
+            // Special color handling for extracted equity (make red if positive/large)
+            if (id === 'aExtractedEquity') {
+                el.className = val > 10000 ? "metric-value warning-text" : "metric-value";
+            }
+        }
+    }
+
+    function calculateAmortizedPayment(principal, rate, years) {
+        if (principal <= 0) return 0;
+        const monthlyRate = rate / 12;
+        const numPayments = years * 12;
+        const monthlyPayment = principal * (monthlyRate * Math.pow(1 + monthlyRate, numPayments)) / (Math.pow(1 + monthlyRate, numPayments) - 1);
+        return monthlyPayment * 12; // Return Annual
+    }
+
+    function showLoading() {
+        document.querySelector('.input-group button').innerText = "Analyzing...";
+        document.querySelector('.input-group button').disabled = true;
+    }
+
+    function hideLoading() {
+        document.querySelector('.input-group button').innerText = "Analyze";
+        document.querySelector('.input-group button').disabled = false;
+    }
+
+    function showResults() {
+        document.getElementById('propertyProfile').classList.remove('hidden');
+        document.getElementById('calculatorsSection').classList.remove('hidden');
+        document.getElementById('summarySection').classList.remove('hidden');
+    }
+</script>
+
+</body>
+</html>
